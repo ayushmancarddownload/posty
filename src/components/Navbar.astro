@@ -46,26 +46,8 @@ const baseUrl = import.meta.env.BASE_URL.endsWith('/')
   <button onclick="openPricingModal()" class="flex flex-col items-center text-amber-600">
     <i class="fas fa-crown text-lg"></i><span class="text-[9px] font-bold">Pro Pass</span>
   </button>
-  <!-- Bottom Nav Category Button (Profile ki jagah) -->
-  <button onclick="openCategorySheet()" class="flex flex-col items-center text-emerald-500">
-    <i class="fas fa-th-large text-lg"></i><span class="text-[9px] font-bold">Category</span>
-  </button>
+  <!-- Bottom Nav Profile Page Link -->
+  <a href={`${baseUrl}profile/`} class="flex flex-col items-center text-emerald-500">
+    <i class="fas fa-user-circle text-lg"></i><span class="text-[9px] font-bold">Profile</span>
+  </a>
 </nav>
-
-<!-- Category Bottom Sheet (neeche se upar khulta hai) -->
-<div id="categorySheetBackdrop" onclick="closeCategorySheet()" class="fixed inset-0 bg-emerald-950/40 backdrop-blur-sm z-[60] opacity-0 pointer-events-none transition-opacity duration-300"></div>
-<div id="categorySheet" role="dialog" aria-label="Categories" class="fixed left-0 right-0 bottom-0 z-[61] bg-white rounded-t-[28px] shadow-2xl translate-y-full transition-transform duration-300 ease-out max-h-[75vh] flex flex-col">
-  <div class="pt-3 pb-2 flex justify-center cursor-pointer" onclick="closeCategorySheet()">
-    <span class="w-10 h-1.5 rounded-full bg-emerald-200"></span>
-  </div>
-  <div class="px-5 pb-3 flex items-center justify-between">
-    <div>
-      <h3 class="text-base font-extrabold text-emerald-800">Categories</h3>
-      <p class="text-[11px] text-emerald-500">Jo pasand ho uspe tap karo</p>
-    </div>
-    <button onclick="closeCategorySheet()" class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center" aria-label="Close">
-      <i class="fas fa-times text-sm"></i>
-    </button>
-  </div>
-  <div id="categoryCloud" class="px-5 pt-2 pb-8 overflow-y-auto flex flex-wrap gap-x-2.5 gap-y-3.5 items-center justify-center"></div>
-</div>

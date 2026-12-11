@@ -1,7 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { getCategories } from '../lib/assets.js';
-const categories = getCategories();
 ---
 
 <Layout title="Posty Admin Dashboard 👑">
@@ -64,26 +62,6 @@ const categories = getCategories();
             <span class="text-[10px] text-slate-500 mt-1 inline-block">Ready to upgrade</span>
           </div>
         </div>
-
-        <!-- Categories list -->
-        <section class="bg-slate-800/60 border border-slate-800 rounded-2xl shadow-2xl">
-          <div class="flex items-center justify-between gap-3 p-4 border-b border-slate-800">
-            <div>
-              <h2 class="text-sm font-extrabold text-white flex items-center gap-2"><i class="fas fa-th-large text-emerald-400"></i> Categories</h2>
-              <p class="text-[11px] text-slate-400 mt-0.5">Site par dikhne wali sabhi categories (<code>public/posters/</code> ke folders).</p>
-            </div>
-            <span class="text-[10px] font-bold text-slate-400 bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-full whitespace-nowrap">{categories.length} total</span>
-          </div>
-          {categories.length === 0 ? (
-            <p class="p-6 text-center text-xs text-slate-500">Koi category nahi mili. <code>public/posters/</code> me folder banakar posters daalein.</p>
-          ) : (
-            <div class="p-4 flex flex-wrap gap-2">
-              {categories.map((c) => (
-                <span class="bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold px-3 py-1.5 rounded-full">{c.name}</span>
-              ))}
-            </div>
-          )}
-        </section>
 
         <!-- Search & Filter Bar -->
         <div class="flex flex-col sm:flex-row justify-between items-center gap-3 bg-slate-800/50 p-3 rounded-2xl border border-slate-800">
@@ -204,10 +182,7 @@ const categories = getCategories();
 
         renderUsersTable(allUsersData);
       } catch (err) {
-        const hint = err.message === 'Failed to fetch'
-          ? "\n\nLagta hai Supabase me 'admin-manage' function deploy nahi hai (ya Verify JWT ON hai). Zip ke supabase/functions/admin-manage/index.ts ko deploy karein."
-          : '';
-        alert("Admin data load nahi ho paya: " + err.message + hint);
+        alert("Admin data load nahi ho paya: " + err.message);
       } finally {
         refIcon.classList.remove('animate-spin');
       }
@@ -306,15 +281,5 @@ const categories = getCategories();
         btn.disabled = false;
       }
     }
-
   </script>
-  <!-- Admin page par scroll chalu (global CSS main app ke liye scroll band karta hai) -->
-  <style is:global>
-    html, body {
-      height: auto !important;
-      min-height: 100%;
-      overflow-y: auto !important;
-      overscroll-behavior-y: auto !important;
-    }
-  </style>
 </Layout>

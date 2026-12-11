@@ -146,7 +146,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initPostersData();
   renderCategories();
-  renderCategorySheet();
   loadFeed();
 });
 
@@ -760,10 +759,6 @@ function initPostersData() {
   }
 }
 
-function escapeAttr(str) {
-  return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
-}
-
 function renderCategories() {
   const bar = document.getElementById('categoryBar');
   if (!bar) return;
@@ -774,54 +769,9 @@ function renderCategories() {
     const classes = isActive
       ? 'bg-emerald-500 text-white shadow-sm'
       : 'bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-100';
-    return `<button data-cat="${escapeAttr(cat)}" onclick="filterCategory(this.dataset.cat)" class="shrink-0 px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition ${classes}">${cat === 'Favorites' ? '❤️ Saved' : cat}</button>`;
+    return `<button onclick="filterCategory('${cat}')" class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition ${classes}">${cat === 'Favorites' ? '❤️ Saved' : cat}</button>`;
   }).join('');
 }
-
-// Bottom sheet me "cloud" style category list (sab ek hi size)
-function renderCategorySheet() {
-  const cloud = document.getElementById('categoryCloud');
-  if (!cloud) return;
-
-  const cats = [...new Set(allPosters.map(p => p.category))].sort((a, b) => a.localeCompare(b));
-  const tints = [
-    'bg-emerald-50 text-emerald-700 border-emerald-200',
-    'bg-teal-50 text-teal-700 border-teal-200',
-    'bg-amber-50 text-amber-700 border-amber-200',
-    'bg-rose-50 text-rose-700 border-rose-200',
-    'bg-sky-50 text-sky-700 border-sky-200',
-    'bg-violet-50 text-violet-700 border-violet-200'
-  ];
-
-  const pill = (cat, label, colors) => {
-    const active = cat === activeCategory ? 'ring-2 ring-emerald-500 ring-offset-2' : '';
-    return `<button data-cat="${escapeAttr(cat)}" onclick="pickCategoryFromSheet(this.dataset.cat)" class="rounded-full border text-sm font-bold px-4 py-2 transition active:scale-95 hover:-translate-y-0.5 ${colors} ${active}">${label}</button>`;
-  };
-
-  cloud.innerHTML =
-    pill('All', '✨ All', 'bg-emerald-500 text-white border-emerald-500') +
-    cats.map((cat, i) => pill(cat, cat, tints[i % tints.length])).join('') +
-    pill('Favorites', '❤️ Saved', 'bg-white text-rose-500 border-rose-200');
-}
-
-function openCategorySheet() {
-  renderCategorySheet();
-  document.getElementById('categorySheet')?.classList.remove('translate-y-full');
-  const bd = document.getElementById('categorySheetBackdrop');
-  bd?.classList.remove('opacity-0', 'pointer-events-none');
-}
-
-function closeCategorySheet() {
-  document.getElementById('categorySheet')?.classList.add('translate-y-full');
-  const bd = document.getElementById('categorySheetBackdrop');
-  bd?.classList.add('opacity-0', 'pointer-events-none');
-}
-
-function pickCategoryFromSheet(cat) {
-  closeCategorySheet();
-  filterCategory(cat);
-}
-
 
 function filterCategory(cat) {
   activeCategory = cat;
@@ -968,7 +918,7 @@ async function downloadFeedItem(containerId, btn) {
   btn.innerHTML = '<i class="fas fa-spinner animate-spin"></i>';
   btn.disabled = true;
   try {
-    const canvas = await capturePoster(captureTarget, {
+    const canvas = await window.html2canvas(captureTarget, {
       scale: 3, useCORS: true, allowTaint: false, backgroundColor: null,
       ignoreElements: (el) => el.classList?.contains('capture-hide'),
       onclone: (clonedDoc) => {
@@ -1061,7 +1011,7 @@ async function shareFeedItem(containerId, btn) {
   }
 
   try {
-    const canvas = await capturePoster(captureTarget, {
+    const canvas = await window.html2canvas(captureTarget, {
       scale: 1.5,
       useCORS: true,
       allowTaint: false,
@@ -1107,7 +1057,7 @@ async function sharePoster(btn) {
   }
 
   try {
-    const canvas = await capturePoster(captureArea, {
+    const canvas = await window.html2canvas(captureArea, {
       scale: 1.5,
       useCORS: true,
       allowTaint: false,
@@ -1342,25 +1292,8 @@ function selectFont(fontClass) {
   const target = document.querySelector('#modal .profile-text');
   if (!target) return;
   target.classList.remove('font-poppins', 'font-playfair', 'font-meow-script', 'font-pacifico', 'font-quicksand');
-  target.style.fontFamily = '';
   target.classList.add(fontClass);
   setTimeout(adjustNameSize, 50);
-}
-
-// public/fonts/ folder wale fonts ke liye
-async function selectCustomFont(family) {
-  const target = document.querySelector('#modal .profile-text');
-  if (!target || !family) return;
-  target.classList.remove('font-poppins', 'font-playfair', 'font-meow-script', 'font-pacifico', 'font-quicksand');
-  target.style.fontFamily = `"${family}", 'Quicksand', sans-serif`;
-  try { await document.fonts.load(`16px "${family}"`, 'नमस्ते Aa'); } catch (e) {}
-  setTimeout(adjustNameSize, 50);
-}
-
-// Download/share se pehle sab fonts load hone ka wait, taaki poster me sahi font aaye
-async function capturePoster(el, options) {
-  try { if (document.fonts?.ready) await document.fonts.ready; } catch (e) {}
-  return window.html2canvas(el, options);
 }
 
 function setTheme(alignment) {
@@ -1414,7 +1347,7 @@ async function downloadPoster(scale, btn) {
   btn.disabled = true;
 
   try {
-    const canvas = await capturePoster(document.getElementById('captureArea'), {
+    const canvas = await window.html2canvas(document.getElementById('captureArea'), {
       scale, useCORS: true, allowTaint: false, backgroundColor: null,
       onclone: (clonedDoc) => {
         clonedDoc.querySelectorAll('.capture-hide').forEach(el => el.style.display = 'none');
@@ -1466,6 +1399,5 @@ Object.assign(window, {
   setTextColor, setPhotoRing, setCardLayout, openQuotePanel, savePosterQuote, removePosterQuote,
   isProUser, requirePro, loginWithGoogle, logoutGoogle, openPricingModal,
   closePricingModal, selectPlan, startInstamojoPayment, toggleWatermark, shareReferralOnWhatsApp,
-  triggerPendingShare, closeShareReadyModal, closeUserSetupModal,
-  selectCustomFont, openCategorySheet, closeCategorySheet, pickCategoryFromSheet
+  triggerPendingShare, closeShareReadyModal, closeUserSetupModal
 });
