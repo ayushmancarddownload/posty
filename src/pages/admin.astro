@@ -1,5 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { getCategories } from '../lib/assets.js';
+const categories = getCategories();
 ---
 
 <Layout title="Posty Admin Dashboard 👑">
@@ -63,6 +65,26 @@ import Layout from '../layouts/Layout.astro';
           </div>
         </div>
 
+        <!-- Categories list -->
+        <section class="bg-slate-800/60 border border-slate-800 rounded-2xl shadow-2xl">
+          <div class="flex items-center justify-between gap-3 p-4 border-b border-slate-800">
+            <div>
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-2"><i class="fas fa-th-large text-emerald-400"></i> Categories</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">Site par dikhne wali sabhi categories (<code>public/posters/</code> ke folders).</p>
+            </div>
+            <span class="text-[10px] font-bold text-slate-400 bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-full whitespace-nowrap">{categories.length} total</span>
+          </div>
+          {categories.length === 0 ? (
+            <p class="p-6 text-center text-xs text-slate-500">Koi category nahi mili. <code>public/posters/</code> me folder banakar posters daalein.</p>
+          ) : (
+            <div class="p-4 flex flex-wrap gap-2">
+              {categories.map((c) => (
+                <span class="bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold px-3 py-1.5 rounded-full">{c.name}</span>
+              ))}
+            </div>
+          )}
+        </section>
+
         <!-- Search & Filter Bar -->
         <div class="flex flex-col sm:flex-row justify-between items-center gap-3 bg-slate-800/50 p-3 rounded-2xl border border-slate-800">
           <div class="relative w-full sm:w-80">
@@ -101,7 +123,7 @@ import Layout from '../layouts/Layout.astro';
 
   <script is:inline>
     const SUPABASE_URL = "https://wlxnxamlsqezpjsdyrah.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndseG54YW1sc3FlenBqc2R5cmFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDAzNTQ5ODIsImV4cCI6MjA1NTkzMDk4Mn0.0v7eY_5F6E5V6I0C-P0qC2V2O4C_9K1_2m3l4k5j6h7"; // Aapka Anon Key
+    const SUPABASE_ANON_KEY = "sb_publishable_Tvq6grbkSIsG1Doh7Y7Txw_t_cFm7BK"; // main app wali chalti hui key
     const FUNCTIONS_URL = `${SUPABASE_URL}/functions/v1`;
     const ADMIN_EMAIL = "nirajsidar97@gmail.com";
 
@@ -162,17 +184,8 @@ import Layout from '../layouts/Layout.astro';
       refIcon.classList.add('animate-spin');
 
       try {
-        const res = await fetch(`${FUNCTIONS_URL}/admin-manage`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${adminSession.access_token}`,
-            'apikey': SUPABASE_ANON_KEY
-          },
-          body: JSON.stringify({ action: 'get-users' })
-        });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
+        const { data, error } = await sb.rpc('admin_get_users');
+        if (error) throw new Error(error.message);
 
         allUsersData = data.users || [];
 
@@ -182,7 +195,10 @@ import Layout from '../layouts/Layout.astro';
 
         renderUsersTable(allUsersData);
       } catch (err) {
-        alert("Admin data load nahi ho paya: " + err.message);
+        const hint = /admin_get_users|function/i.test(err.message)
+          ? "\n\nSupabase SQL Editor me zip ki supabase/admin_setup.sql file ek baar Run karein."
+          : '';
+        alert("Admin data load nahi ho paya: " + err.message + hint);
       } finally {
         refIcon.classList.remove('animate-spin');
       }
@@ -260,17 +276,8 @@ import Layout from '../layouts/Layout.astro';
       btn.disabled = true;
 
       try {
-        const res = await fetch(`${FUNCTIONS_URL}/admin-manage`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${adminSession.access_token}`,
-            'apikey': SUPABASE_ANON_KEY
-          },
-          body: JSON.stringify({ action: 'set-pro', targetUserId: userId, days, plan: planName })
-        });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
+        const { error } = await sb.rpc('admin_set_pro', { target_user: userId, days, plan_name: planName });
+        if (error) throw new Error(error.message);
 
         // Instant Table Update
         await fetchAdminData();
@@ -281,5 +288,15 @@ import Layout from '../layouts/Layout.astro';
         btn.disabled = false;
       }
     }
+
   </script>
+  <!-- Admin page par scroll chalu (global CSS main app ke liye scroll band karta hai) -->
+  <style is:global>
+    html, body {
+      height: auto !important;
+      min-height: 100%;
+      overflow-y: auto !important;
+      overscroll-behavior-y: auto !important;
+    }
+  </style>
 </Layout>

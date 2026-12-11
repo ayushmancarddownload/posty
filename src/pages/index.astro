@@ -1,36 +1,13 @@
 ---
-import fs from 'node:fs';
-import path from 'node:path';
 import Layout from '../layouts/Layout.astro';
 import SetupModal from '../components/SetupModal.astro';
 import Navbar from '../components/Navbar.astro';
 import EditorModal from '../components/EditorModal.astro';
 import InstallBanner from '../components/InstallBanner.astro';
 import PricingModal from '../components/PricingModal.astro';
+import { getLocalPosters } from '../lib/assets.js';
 
-const baseUrl = import.meta.env.BASE_URL.endsWith('/')
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
-
-const postersDir = path.join(process.cwd(), 'public', 'posters');
-let localPosters = [];
-
-if (fs.existsSync(postersDir)) {
-  const entries = fs.readdirSync(postersDir, { withFileTypes: true });
-  for (const entry of entries) {
-    if (entry.isFile() && /\.(jpg|jpeg|png|webp|avif|gif)$/i.test(entry.name)) {
-      localPosters.push({ url: encodeURI(`${baseUrl}posters/${entry.name}`), category: 'Trending' });
-    } else if (entry.isDirectory()) {
-      const catName = entry.name.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-      const subFiles = fs.readdirSync(path.join(postersDir, entry.name));
-      for (const file of subFiles) {
-        if (/\.(jpg|jpeg|png|webp|avif|gif)$/i.test(file)) {
-          localPosters.push({ url: encodeURI(`${baseUrl}posters/${entry.name}/${file}`), category: catName });
-        }
-      }
-    }
-  }
-}
+const localPosters = getLocalPosters();
 ---
 
 <Layout title="Posty - Aesthetic Poster Maker ✨">

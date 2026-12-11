@@ -253,3 +253,9 @@ input[type=range]::-webkit-slider-thumb {
 
 #modal-content-area::-webkit-scrollbar { width: 0px; background: transparent; }
 .cropper-view-box, .cropper-face { border-radius: 50%; }
+
+/* Mobile par top category bar nahi dikhega (neeche Category button hai) */
+@media (max-width: 767px) {
+  #categoryBar { display: none !important; }
+  .gallery-item { padding-top: 70px; }
+}
