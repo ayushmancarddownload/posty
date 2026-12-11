@@ -204,7 +204,10 @@ const categories = getCategories();
 
         renderUsersTable(allUsersData);
       } catch (err) {
-        alert("Admin data load nahi ho paya: " + err.message);
+        const hint = err.message === 'Failed to fetch'
+          ? "\n\nLagta hai Supabase me 'admin-manage' function deploy nahi hai (ya Verify JWT ON hai). Zip ke supabase/functions/admin-manage/index.ts ko deploy karein."
+          : '';
+        alert("Admin data load nahi ho paya: " + err.message + hint);
       } finally {
         refIcon.classList.remove('animate-spin');
       }
