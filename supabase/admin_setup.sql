@@ -1,6 +1,36 @@
 -- POSTY ADMIN SETUP
 -- Supabase Dashboard > SQL Editor > New query > ye pura code paste karke RUN karein (sirf ek baar).
--- Isse admin panel bina Edge Function ke seedha database se chalega.
+--
+-- ADMIN KAISE BANAYEIN:
+-- Supabase > Table Editor > "admins" table > Insert row > email me apna Google email likh kar Save.
+-- Jitne chahe utne admin add/remove kar sakte ho. Code badalne ki zaroorat nahi.
+
+create table if not exists public.admins (
+  email      text primary key,
+  created_at timestamptz not null default now()
+);
+alter table public.admins enable row level security;
+-- (koi policy nahi = site se koi is table ko padh/badal nahi sakta, sirf aap dashboard se)
+
+insert into public.admins (email) values
+  ('nirajsidar97@gmail.com')
+on conflict (email) do nothing;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.admins
+    where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
 
 create or replace function public.admin_get_users()
 returns json
@@ -12,7 +42,7 @@ declare
   result json;
   now_ms bigint := (extract(epoch from now()) * 1000)::bigint;
 begin
-  if lower(coalesce(auth.jwt() ->> 'email', '')) <> 'nirajsidar97@gmail.com' then
+  if not public.is_admin() then
     raise exception 'Admin access nahi hai';
   end if;
 
@@ -56,7 +86,7 @@ declare
   new_until bigint;
   new_plan text;
 begin
-  if lower(coalesce(auth.jwt() ->> 'email', '')) <> 'nirajsidar97@gmail.com' then
+  if not public.is_admin() then
     raise exception 'Admin access nahi hai';
   end if;
 

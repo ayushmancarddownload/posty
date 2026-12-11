@@ -33,7 +33,7 @@ const categories = getCategories();
           <i class="fas fa-lock"></i>
         </div>
         <h2 class="text-lg font-bold text-white mb-1">Admin Access Required</h2>
-        <p class="text-xs text-slate-400 max-w-sm mx-auto mb-6">Kripya apne Admin Google Account (<b class="text-emerald-400">nirajsidar97@gmail.com</b>) se sign in karein.</p>
+        <p class="text-xs text-slate-400 max-w-sm mx-auto mb-6">Jo email Supabase ki <b class="text-emerald-400">admins</b> table me hai, usse Google sign in karein.</p>
         <p id="adminAuthNote" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 max-w-sm mx-auto mb-4"></p>
         <button onclick="loginWithGoogleAdmin()" class="bg-white hover:bg-slate-100 text-slate-900 font-bold px-6 py-3 rounded-2xl text-xs shadow-xl inline-flex items-center gap-2 transition active:scale-95">
           <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-4 h-4" /> Sign in with Google
@@ -126,7 +126,7 @@ const categories = getCategories();
     const SUPABASE_URL = "https://wlxnxamlsqezpjsdyrah.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_Tvq6grbkSIsG1Doh7Y7Txw_t_cFm7BK"; // main app wali chalti hui key
     const FUNCTIONS_URL = `${SUPABASE_URL}/functions/v1`;
-    const ADMIN_EMAIL = "nirajsidar97@gmail.com";
+    let isAdminUser = false;
 
     let sb = null;
     let adminSession = null;
@@ -145,7 +145,7 @@ const categories = getCategories();
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         sb.auth.onAuthStateChange((_event, session) => {
           adminSession = session;
-          checkAdminAccess();
+          setTimeout(checkAdminAccess, 0);
         });
       }
     });
@@ -156,14 +156,23 @@ const categories = getCategories();
       const mainContent = document.getElementById('adminMainContent');
       const authBtn = document.getElementById('adminAuthBtn');
 
-      if (user && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      isAdminUser = false;
+      if (user) {
+        // Admin kaun hai ye Supabase ki "admins" table batati hai
+        const { data, error } = await sb.rpc('is_admin');
+        if (error) showAuthNote('Admin check nahi ho paya: ' + error.message + ' — kya supabase/admin_setup.sql Run kiya?');
+        isAdminUser = data === true;
+      }
+
+      if (user && isAdminUser) {
+        showAuthNote('');
         unauthorized.classList.add('hidden');
         mainContent.classList.remove('hidden');
         authBtn.innerText = "Logout Admin";
         authBtn.className = "bg-rose-500 hover:bg-rose-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg";
         fetchAdminData();
       } else {
-        if (user) showAuthNote('Abhi ' + user.email + ' se login hai, jo admin nahi hai. Sign in dabakar admin email chunein.');
+        if (user && !document.getElementById('adminAuthNote')?.textContent) showAuthNote('Abhi ' + user.email + ' se login hai, par ye admins table me nahi hai. Supabase me admins table me ye email add karein, ya admin email se sign in karein.');
         unauthorized.classList.remove('hidden');
         mainContent.classList.add('hidden');
         authBtn.innerText = "Login as Admin";
@@ -172,7 +181,7 @@ const categories = getCategories();
     }
 
     async function handleAdminAuth() {
-      if (adminSession?.user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      if (isAdminUser) {
         await sb.auth.signOut();
         window.location.reload();
       } else {
