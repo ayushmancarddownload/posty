@@ -34,6 +34,7 @@ const categories = getCategories();
         </div>
         <h2 class="text-lg font-bold text-white mb-1">Admin Access Required</h2>
         <p class="text-xs text-slate-400 max-w-sm mx-auto mb-6">Kripya apne Admin Google Account (<b class="text-emerald-400">nirajsidar97@gmail.com</b>) se sign in karein.</p>
+        <p id="adminAuthNote" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 max-w-sm mx-auto mb-4"></p>
         <button onclick="loginWithGoogleAdmin()" class="bg-white hover:bg-slate-100 text-slate-900 font-bold px-6 py-3 rounded-2xl text-xs shadow-xl inline-flex items-center gap-2 transition active:scale-95">
           <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-4 h-4" /> Sign in with Google
         </button>
@@ -132,6 +133,14 @@ const categories = getCategories();
     let allUsersData = [];
 
     document.addEventListener('DOMContentLoaded', () => {
+      const qs = new URLSearchParams(window.location.search + '&' + window.location.hash.replace(/^#/, ''));
+      if (qs.get('error')) {
+        const code = qs.get('error_code') || qs.get('error');
+        showAuthNote(code === 'bad_oauth_state'
+          ? 'Login beech me expire ho gaya. Ek baar phir "Sign in with Google" dabayein aur jaldi account chunein.'
+          : 'Login error: ' + (qs.get('error_description') || code));
+        history.replaceState({}, document.title, window.location.pathname);
+      }
       if (window.supabase) {
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         sb.auth.onAuthStateChange((_event, session) => {
@@ -154,6 +163,7 @@ const categories = getCategories();
         authBtn.className = "bg-rose-500 hover:bg-rose-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg";
         fetchAdminData();
       } else {
+        if (user) showAuthNote('Abhi ' + user.email + ' se login hai, jo admin nahi hai. Sign in dabakar admin email chunein.');
         unauthorized.classList.remove('hidden');
         mainContent.classList.add('hidden');
         authBtn.innerText = "Login as Admin";
@@ -162,7 +172,7 @@ const categories = getCategories();
     }
 
     async function handleAdminAuth() {
-      if (adminSession?.user) {
+      if (adminSession?.user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
         await sb.auth.signOut();
         window.location.reload();
       } else {
@@ -172,10 +182,26 @@ const categories = getCategories();
 
     async function loginWithGoogleAdmin() {
       if (!sb) return;
+      // Koi dusra email pehle se login ho to pehle use hatao
+      if (adminSession?.user) {
+        try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+      }
       await sb.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.href }
+        options: {
+          // Saaf URL (purane ?error=... ke bina)
+          redirectTo: window.location.origin + window.location.pathname,
+          // Google har baar account chunne ka option dikhaye
+          queryParams: { prompt: 'select_account' }
+        }
       });
+    }
+
+    function showAuthNote(msg) {
+      const el = document.getElementById('adminAuthNote');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.classList.toggle('hidden', !msg);
     }
 
     async function fetchAdminData() {
