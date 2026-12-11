@@ -460,7 +460,66 @@ function updateProUI() {
   }
 }
 
+// ===== Payment ke liye mobile number =====
+const PAY_PHONE_KEY = 'postyPayPhone';
+
+function cleanIndianPhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d;
+}
+
+function isValidIndianPhone(d) {
+  return /^[6-9]\d{9}$/.test(d) && !/^(\d)\1{9}$/.test(d) && d !== '9876543210';
+}
+
+function setPayPhoneState(state) {
+  const wrap = document.getElementById('payPhoneWrap');
+  const err = document.getElementById('payPhoneError');
+  const ok = document.getElementById('payPhoneOk');
+  if (!wrap) return;
+  wrap.classList.remove('border-gray-200', 'border-rose-500', 'border-emerald-400');
+  wrap.classList.add(state === 'error' ? 'border-rose-500' : state === 'ok' ? 'border-emerald-400' : 'border-gray-200');
+  err?.classList.toggle('hidden', state !== 'error');
+  ok?.classList.toggle('hidden', state !== 'ok');
+}
+
+function onPayPhoneInput(input) {
+  const d = cleanIndianPhone(input.value);
+  if (isValidIndianPhone(d)) {
+    setPayPhoneState('ok');
+    try { localStorage.setItem(PAY_PHONE_KEY, d); } catch (e) {}
+  } else {
+    setPayPhoneState(d.length >= 10 ? 'error' : 'idle');
+  }
+}
+
+function prefillPayPhone() {
+  const input = document.getElementById('payPhoneInput');
+  if (!input || input.value) return;
+  let saved = '';
+  try { saved = localStorage.getItem(PAY_PHONE_KEY) || ''; } catch (e) {}
+  const fromProfile = cleanIndianPhone(user.contact);
+  const best = isValidIndianPhone(saved) ? saved : (isValidIndianPhone(fromProfile) ? fromProfile : '');
+  if (best) { input.value = best; setPayPhoneState('ok'); }
+}
+
+function askForPayPhone() {
+  const input = document.getElementById('payPhoneInput');
+  setPayPhoneState('error');
+  if (!input) return;
+  input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const wrap = document.getElementById('payPhoneWrap');
+  wrap?.animate(
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }],
+    { duration: 300, iterations: 2 }
+  );
+  setTimeout(() => input.focus(), 250);
+}
+
 function openPricingModal() {
+  prefillPayPhone();
   updateAuthUI();
   updateProUI();
   if (currentAuthUser) fetchReferralCount(currentAuthUser.id);
@@ -489,12 +548,22 @@ function selectPlan(planId) {
 }
 
 async function startInstamojoPayment() {
+  // Pehle mobile number check — galat ho to wahi box khol ke maango
+  const phoneInput = document.getElementById('payPhoneInput');
+  const phone = cleanIndianPhone(phoneInput?.value);
+  if (!isValidIndianPhone(phone)) {
+    askForPayPhone();
+    return;
+  }
+  try { localStorage.setItem(PAY_PHONE_KEY, phone); } catch (e) {}
+
   if (!currentAuthUser) {
     await loginWithGoogle();
     return;
   }
 
   const btn = document.getElementById('payNowBtn');
+  const oldBtnHtml = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner animate-spin"></i> Redirecting to Instamojo...';
 
@@ -512,7 +581,7 @@ async function startInstamojoPayment() {
         uid: currentAuthUser.id,
         name: meta.full_name || meta.name || user.name,
         email: currentAuthUser.email || "",
-        phone: user.contact || ""
+        phone
       })
     });
 
@@ -523,9 +592,14 @@ async function startInstamojoPayment() {
     }
     window.location.href = data.paymentUrl;
   } catch (err) {
-    alert("Payment start nahi ho paya: " + err.message);
+    btn.innerHTML = oldBtnHtml;
     btn.disabled = false;
     selectPlan(selectedPlanId);
+    if (/phone/i.test(err.message)) {
+      askForPayPhone();
+      return;
+    }
+    alert("Payment start nahi ho paya: " + err.message);
   }
 }
 
@@ -1467,5 +1541,6 @@ Object.assign(window, {
   isProUser, requirePro, loginWithGoogle, logoutGoogle, openPricingModal,
   closePricingModal, selectPlan, startInstamojoPayment, toggleWatermark, shareReferralOnWhatsApp,
   triggerPendingShare, closeShareReadyModal, closeUserSetupModal,
-  selectCustomFont, openCategorySheet, closeCategorySheet, pickCategoryFromSheet
+  selectCustomFont, openCategorySheet, closeCategorySheet, pickCategoryFromSheet,
+  onPayPhoneInput
 });
