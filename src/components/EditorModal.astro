@@ -1,3 +1,7 @@
+---
+import { getLocalFonts } from '../lib/assets.js';
+const localFonts = getLocalFonts();
+---
 <div id="modal" class="fixed inset-0 bg-emerald-900/40 backdrop-blur-md hidden z-[100] flex items-center justify-center p-4">
   <div class="relative w-full max-w-md max-h-[90vh] overflow-y-auto transition-all duration-300" id="modal-content-area" style="border-radius: 0;">
     <button onclick="closeModal()" class="sticky top-0 left-0 z-[200] bg-white text-emerald-500 p-2 rounded-full shadow-lg transition active:scale-90 mb-4 border border-emerald-100">
@@ -15,6 +19,20 @@
         <button onclick="selectFont('font-meow-script')" class="w-full text-left p-3 text-sm bg-emerald-50 border border-emerald-100 rounded-xl hover:bg-emerald-100 transition font-meow-script text-lg mb-1 text-teal-600">Meow Script</button>
         <button onclick="selectFont('font-pacifico')" class="w-full text-left p-3 text-sm bg-emerald-50 border border-emerald-100 rounded-xl hover:bg-emerald-100 transition font-pacifico mb-1 text-emerald-700">Pacifico</button>
         <button onclick="selectFont('font-quicksand')" class="w-full text-left p-3 text-sm bg-emerald-50 border border-emerald-100 rounded-xl hover:bg-emerald-100 transition font-quicksand mb-1 text-emerald-700">Quicksand</button>
+        {localFonts.length > 0 && (
+          <p class="text-[9px] font-bold uppercase tracking-wider text-emerald-500 mt-2 mb-1">Hindi / Mere Fonts</p>
+        )}
+        {localFonts.map((f) => (
+          <button
+            type="button"
+            data-font-family={f.family}
+            onclick="selectCustomFont(this.dataset.fontFamily)"
+            class="w-full text-left p-3 text-sm bg-emerald-50 border border-emerald-100 rounded-xl hover:bg-emerald-100 transition mb-1 text-emerald-700"
+            style={`font-family:"${f.family}", sans-serif`}
+          >
+            नमस्ते · {f.label}
+          </button>
+        ))}
       </div>
     </div>
 
